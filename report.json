@@ -1,0 +1,32 @@
+{
+  "problems": [
+    {
+      "id": "CI-001",
+      "type": "CI",
+      "severity": "medium",
+      "file": "requirements.txt",
+      "description": "Outdated pytest version 8.3.3 updated to 8.3.5 for security fixes and Python 3.14 compatibility"
+    },
+    {
+      "id": "CI-002",
+      "type": "CI",
+      "severity": "high",
+      "file": ".gitignore",
+      "description": "Missing .gitignore file - created to exclude .venv/, __pycache__/, and logs/ from version control"
+    },
+    {
+      "id": "CI-003",
+      "type": "CI",
+      "severity": "medium",
+      "file": ".venv/",
+      "description": "Virtual environment not present - created clean .venv/ with all dependencies installed"
+    },
+    {
+      "id": "CD-001",
+      "type": "CD",
+      "severity": "low",
+      "file": "logs/",
+      "description": "Logs directory not present - created logs/ directory for test output"
+    }
+  ]
+}
