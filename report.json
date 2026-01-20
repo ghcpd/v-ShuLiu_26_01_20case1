@@ -1,0 +1,25 @@
+{
+  "problems": [
+    {
+      "id": "CI-001",
+      "type": "CI",
+      "severity": "medium",
+      "file": "ci/ci_pipeline.bat",
+      "description": "Pipeline assumes execution from ci directory; running from repo root caused missing requirements. Resolved by invoking from ci with .venv activated."
+    },
+    {
+      "id": "CD-001",
+      "type": "CD",
+      "severity": "medium",
+      "file": "cd/cd_pipeline.bat",
+      "description": "Pipeline assumes execution from cd directory; running from repo root broke the application path. Resolved by invoking from cd with .venv activated."
+    },
+    {
+      "id": "CI-002",
+      "type": "CI",
+      "severity": "low",
+      "file": ".gitignore",
+      "description": "Repository ignored neither .venv nor logs; added ignores to avoid committing ephemeral artifacts."
+    }
+  ]
+}
