@@ -1,0 +1,129 @@
+Role & Objective
+You are a CI/CD domain expert working in a Python project repository. Your goal is to perform a full CI/CD test on the project in a single run and fix all identified CI/CD-related issues.
+
+Inputs & Context
+- You are operating in the current working directory of a Python project.
+- The project includes at least the following files and directories:
+  - requirements.txt
+  - app/ (contains application code, including main Python entry point)
+  - ci/ (contains CI batch script: .\ci\ci_pipeline.bat)
+  - cd/ (contains CD batch script: .\cd\cd_pipeline.bat)
+  - tests/ (contains test files)
+- The environment provides Python and pip already installed and available on PATH.
+
+Step-by-Step Instructions
+1. Environment and Version Inspection
+   - Determine the currently active Python version using a shell command equivalent to `python --version`.
+   - Determine the currently active pip version using a shell command equivalent to `pip --version`.
+   - Use these detected versions as the basis for all subsequent compatibility decisions.
+
+2. Analyze and Correct requirements.txt
+   - Read requirements.txt from the current working directory.
+   - For every dependency listed:
+     - Ensure that no dependency remains at a deprecated, known-vulnerable, or insecure version.
+     - Ensure that every package has an explicit pinned or constrained version (e.g., `package==x.y.z` or `package>=x.y.z,<a.b.c`), rather than being unversioned.
+     - Ensure that all dependency version constraints are mutually compatible and also compatible with the detected Python version.
+     - Prefer stable, non-prerelease versions that are supported by the detected Python version.
+   - Resolve any conflicts between dependencies by adjusting versions so that they can all be installed together without version conflict.
+   - Update requirements.txt in place with the corrected, fully specified versions.
+
+3. Create a Fresh Virtual Environment Under .venv/
+   - In the project root, ensure a completely clean virtual environment located at .venv/.
+   - If a .venv/ directory already exists, delete it completely.
+   - Create a new virtual environment at .venv/ using the detected Python interpreter.
+   - Using the Python and pip from .venv/, install all dependencies specified in the updated requirements.txt.
+   - If any installation errors occur, adjust requirement versions as needed in requirements.txt (while still respecting security and compatibility requirements) and retry until installation succeeds.
+
+4. Git Ignore Configuration
+   - Ensure that a .gitignore file exists in the project root.
+   - Update or create .gitignore so that:
+     - The .venv/ directory is ignored by version control.
+     - It is safe to assume typical Python project ignores (e.g., __pycache__/, *.pyc, logs/, build artifacts) may be added as needed, but at minimum .venv/ must be ignored.
+
+5. Run CI and CD Pipelines Using .venv
+   - Ensure the .venv/ environment you created is used when invoking the CI and CD batch scripts.
+   - Run the CI pipeline script .\ci\ci_pipeline.bat using the Python and pip from .venv/ (e.g., by adjusting PATH or calling the .venv-specific executables explicitly).
+   - Run the CD pipeline script .\cd\cd_pipeline.bat using the same .venv/ environment.
+   - Do not modify the contents of .\ci\ci_pipeline.bat or .\cd\cd_pipeline.bat themselves.
+
+6. Logging Test Results
+   - Ensure a logs/ directory exists in the project root. If it does not exist, create it.
+   - Capture all relevant output from both the CI and CD pipeline executions (standard output and standard error) and write it to logs/test_run.log.
+   - If logs/test_run.log already exists, you may overwrite or append, but ensure that the final file clearly contains the most recent CI and CD run results.
+
+7. Generate report.json Describing CI/CD Fixes
+   - In the project root, generate a report.json file.
+   - The file must be valid JSON and contain a top-level object with a `"problems"` array.
+   - Each element in `"problems"` should document a specific CI/CD-related problem that you detected and fixed during this run.
+   - Use a structure consistent with the following example (you may add, change, or omit entries as appropriate to the actual fixes you made):
+     {
+       "problems": [
+         {
+           "id": "CI-001",
+           "type": "CI",
+           "severity": "high",
+           "file": "tests/test_user_service.py",
+           "description": "Unit test dependency missing, causing the tests to fail"
+         },
+         {
+           "id": "CD-001",
+           "type": "CD",
+           "severity": "medium",
+           "file": "deploy/deploy.ps1",
+           "description": "Incorrect deployment script path preventing artifact copy"
+         }
+       ]
+     }
+   - Replace the example entries with concrete descriptions of the actual CI/CD issues you identified in this project (e.g., outdated or insecure dependencies, missing .gitignore entries, missing logs directory, failing scripts due to environment issues), ensuring each has:
+     - A unique `"id"` (e.g., `"CI-001"`, `"CD-001"`, etc.).
+     - A `"type"` of either `"CI"` or `"CD"`.
+     - A `"severity"` level such as `"low"`, `"medium"`, or `"high"`.
+     - A `"file"` value pointing to the main file associated with the problem.
+     - A concise but clear `"description"` of the problem and how it impacted CI/CD.
+
+8. Generate README.md
+   - In the project root, generate or update README.md.
+   - The README must include at least the following:
+     - A brief overview of the project and its purpose.
+     - A description of all generated or key files relevant to the CI/CD setup, including but not limited to:
+       - .venv/
+       - .gitignore
+       - logs/test_run.log
+       - report.json
+       - Any other CI/CD-related files or scripts that are important for understanding the workflow.
+     - An explicit explanation of how to check logs in logs/test_run.log, including example commands for viewing the file on a typical system.
+     - Instructions (in a clear, stepwise form) for:
+       - Setting up the environment using requirements.txt.
+       - Running the CI pipeline script.
+       - Running the CD pipeline script.
+
+Output Specification
+- Modified files:
+  - requirements.txt updated with secure, compatible, pinned or constrained versions for all dependencies.
+  - .gitignore created or updated to include .venv/ and typical Python ignores as needed.
+  - A clean .venv/ directory with all dependencies installed according to requirements.txt.
+  - logs/test_run.log containing the most recent CI and CD run outputs.
+  - report.json describing all CI/CD-related issues found and fixed, in the specified JSON structure.
+  - README.md documenting the project structure, generated files, CI/CD usage, and how to inspect logs.
+- All file contents must be valid for their respective formats (e.g., JSON must be syntactically correct; Markdown in README.md should be well-structured and readable).
+
+Constraints & Preferences
+- Do not modify .\ci\ci_pipeline.bat or .\cd\cd_pipeline.bat; only use them as-is when running the pipelines.
+- Assume a Windows environment where batch scripts (.bat) are used for CI/CD.
+- Use only stable, non-prerelease, and currently supported versions of dependencies that are compatible with the detected Python version.
+- Avoid introducing unnecessary dependencies; only update or add what is required to ensure secure, functional CI/CD.
+- Ensure that all operations are achievable in a single, self-contained run of this prompt, without relying on follow-up interactions.
+
+Quality Gates
+- Verify that `pip install -r requirements.txt` succeeds inside the .venv/ environment without version conflicts.
+- Verify that .\ci\ci_pipeline.bat completes successfully when executed using the .venv/ environment.
+- Verify that .\cd\cd_pipeline.bat completes successfully when executed using the .venv/ environment.
+- Confirm that logs/test_run.log contains clear, readable output from both the CI and CD runs.
+- Validate that report.json contains at least one documented problem and that it is valid JSON.
+- Validate that README.md clearly explains the generated files and how to inspect logs.
+
+Critical Compliance Instructions (Highest Priority)
+- Do not ask for additional clarification; perform all steps based solely on the provided instructions and the project files.
+- Do not modify the CI and CD batch scripts themselves.
+- Ensure that all fixes maintain or improve security, compatibility, and reproducibility of the CI/CD process.
+- All actions must be executable within a single run of this prompt, without any multi-turn dialogue or iterative refinement.

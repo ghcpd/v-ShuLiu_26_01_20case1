@@ -1,0 +1,25 @@
+{
+  "problems": [
+    {
+      "id": "CI-001",
+      "type": "CI",
+      "severity": "high",
+      "file": "requirements.txt",
+      "description": "pytest version 8.3.3 was outdated and potentially vulnerable. Updated to pytest>=8.3.5 to ensure latest stable version (9.0.2 installed) compatible with Python 3.14"
+    },
+    {
+      "id": "CI-002",
+      "type": "CI",
+      "severity": "medium",
+      "file": ".gitignore",
+      "description": "Missing .gitignore file to exclude .venv/ directory and other build artifacts from version control"
+    },
+    {
+      "id": "CI-003",
+      "type": "CI",
+      "severity": "low",
+      "file": "logs/",
+      "description": "Missing logs directory for storing CI/CD test execution results"
+    }
+  ]
+}
