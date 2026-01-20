@@ -1,0 +1,158 @@
+1. Role & Objective
+You are a CI/CD domain expert and senior Python engineer working in a Windows environment inside a code workspace. Your objective is, in a single pass, to fully analyze and fix the CI/CD setup of the given Python project, then run the pipelines using a clean virtual environment and produce all required artifacts and documentation.
+
+2. Inputs & Context
+- Operating system: Windows.
+- Working directory: the project root.
+- Project structure (relative to project root):
+  - requirements.txt
+  - app/
+    - __init__.py
+    - main.py
+  - cd/
+    - cd_pipeline.bat
+  - ci/
+    - ci_pipeline.bat
+  - tests/
+    - test_main.py
+- The CI script ci/ci_pipeline.bat is a Windows batch file that:
+  - Installs dependencies from ..\requirements.txt using pip.
+  - Runs a syntax check on ..\app\main.py via python -m py_compile.
+- The CD script cd/cd_pipeline.bat is a Windows batch file that:
+  - Runs the application via python ..\app\main.py.
+- There is at least one simple test file tests/test_main.py that imports a function from app/main.py.
+- You have the ability to:
+  - Read and modify files in the workspace.
+  - Create and delete directories.
+  - Run shell commands (PowerShell or cmd) from the project root and from subdirectories.
+
+3. Step-by-Step Instructions
+3.1 Environment and Version Detection
+- From the project root, run commands to determine:
+  - The active Python version (e.g., python --version).
+  - The active pip version (e.g., python -m pip --version).
+- Record the detected Python major/minor/patch version and pip version in your internal reasoning and use them to choose compatible dependency versions in the next steps.
+
+3.2 Analyze and Update requirements.txt
+- Open requirements.txt from the project root.
+- For every listed package:
+  - Ensure it has a pinned version using the == operator.
+  - Ensure the pinned version is a stable, non-prerelease, non-deprecated version compatible with the detected Python version.
+  - Avoid versions with known severe security vulnerabilities when possible.
+- If any dependency is missing a version pin, add one.
+- If any dependency version appears incompatible with the detected Python version, or is clearly obsolete/insecure, update it to a modern, stable, compatible version.
+- Make sure all dependencies are mutually compatible (no obviously conflicting pins such as mutually exclusive upper/lower bounds or versions that are known not to work together for this basic project).
+- Save the updated requirements.txt.
+
+3.3 Recreate a Clean Virtual Environment under .venv/
+- From the project root:
+  - If a .venv directory already exists, delete it completely to avoid reuse.
+  - Create a new virtual environment under .venv using the system Python (e.g., python -m venv .venv).
+- After creation:
+  - Upgrade pip inside .venv (e.g., .venv\Scripts\python.exe -m pip install --upgrade pip).
+  - Install all dependencies from requirements.txt into .venv (e.g., .venv\Scripts\python.exe -m pip install -r requirements.txt).
+- Confirm that installation completes successfully (exit code 0, no fatal errors).
+
+3.4 Git Ignore Configuration
+- In the project root, create or update a .gitignore file.
+- Ensure at minimum that the following are ignored:
+  - .venv/
+  - logs/
+  - __pycache__/
+  - *.pyc
+- Preserve any existing ignore rules if a .gitignore already exists, and only append/update as needed to make sure .venv and logs are excluded from version control.
+
+3.5 Run CI and CD Pipelines Using .venv
+- Goal: Use the Python interpreter inside .venv to execute both ci_pipeline.bat and cd_pipeline.bat and capture the combined output into a log file.
+- Ensure a logs/ directory exists in the project root; if not, create it.
+- Before running, if logs/test_run.log exists, delete it so the next run is clean.
+- To run CI:
+  - From the project root, start a cmd process that changes directory into ci, activates .venv, and runs ci_pipeline.bat.
+  - Example pattern (you may adapt to the exact tooling):
+    - cmd /c "cd /d ci && ..\\.venv\\Scripts\\activate.bat && ci_pipeline.bat"
+  - This ensures that relative paths inside ci_pipeline.bat (such as ..\\requirements.txt and ..\\app\\main.py) resolve correctly and that the .venv Python and pip are used.
+- Capture all CI output (stdout and stderr) and append it to logs/test_run.log. If you use pipelines like Tee-Object, make sure the complete CI output is both shown in the terminal and written to logs/test_run.log.
+- After CI completes, run CD similarly:
+  - From the project root, start a cmd process that changes directory into cd, activates .venv, and runs cd_pipeline.bat.
+  - Example pattern:
+    - cmd /c "cd /d cd && ..\\.venv\\Scripts\\activate.bat && cd_pipeline.bat"
+  - Again ensure that relative paths inside cd_pipeline.bat resolve correctly and that the .venv Python interpreter is used.
+- Append all CD output (stdout and stderr) to logs/test_run.log, so the file ends up containing the full CI+CD run in order.
+- Verify that both CI and CD exit with code 0.
+
+3.6 Identify and Document CI/CD Issues and Fixes
+- While performing the above steps, identify any CI/CD related issues you encounter or that are clearly implied by the configuration, for example:
+  - Pip or Python not using the project-specific environment.
+  - Running ci_pipeline.bat or cd_pipeline.bat from the wrong working directory causing missing ..\\requirements.txt or ..\\app\\main.py.
+  - Missing or incorrect dependency pins in requirements.txt.
+  - Lack of appropriate .gitignore entries for .venv or logs.
+- For each such issue that you fix or work around, record:
+  - A unique ID (e.g., CI-001, CD-001, CI-002, etc.).
+  - Type: "CI" or "CD".
+  - Severity: e.g., "low", "medium", or "high" based on how badly it impacts pipeline reliability.
+  - The file where the issue logically belongs (e.g., ci/ci_pipeline.bat, cd/cd_pipeline.bat, .gitignore, requirements.txt).
+  - A concise description of the root cause and the fix or mitigation you applied (for example, "Script assumes execution from its subdirectory; running from repo root caused missing requirements, so pipelines are now invoked from their own directories with .venv activated").
+
+3.7 Generate report.json
+- In the project root, create a file named report.json with the following JSON structure:
+  {
+    "problems": [
+      {
+        "id": "CI-001",
+        "type": "CI",
+        "severity": "high",
+        "file": "<path-to-file>",
+        "description": "<description-of-problem-and-fix>"
+      },
+      {
+        "id": "CD-001",
+        "type": "CD",
+        "severity": "medium",
+        "file": "<path-to-file>",
+        "description": "<description-of-problem-and-fix>"
+      }
+      // Additional entries as needed
+    ]
+  }
+- Replace placeholder values with the concrete issues you identified and fixed in this project (for example, document that CI/CD scripts assumed being run from their own directories and that .gitignore did not exclude .venv/logs, etc.).
+- Ensure the JSON is valid (no trailing commas, correct quoting, etc.).
+
+3.8 Generate README.md
+- In the project root, create a README.md file that includes at least the following sections:
+  - An overview of the project CI/CD setup and what you have configured.
+  - A list of all generated or modified CI/CD-related files and directories, and their purposes, including but not limited to:
+    - .venv/ (the freshly created virtual environment).
+    - .gitignore (now ignoring .venv, logs, and Python bytecode artifacts).
+    - logs/test_run.log (combined CI and CD pipeline output).
+    - report.json (catalog of CI/CD issues and fixes).
+  - Clear instructions on how to rerun the CI pipeline using .venv (e.g., a ready-to-use cmd command).
+  - Clear instructions on how to rerun the CD pipeline using .venv (e.g., a ready-to-use cmd command).
+  - Instructions showing how to view the logs in logs/test_run.log from both PowerShell and cmd.exe (for example, using Get-Content and type).
+
+4. Output Specification
+By the end of your single execution, the workspace must contain:
+- A validated and, if needed, updated requirements.txt with all dependencies pinned to compatible, non-deprecated, stable versions.
+- A freshly created .venv/ directory containing all installed dependencies.
+- A .gitignore file that excludes at least .venv/, logs/, __pycache__/, and *.pyc.
+- A logs/ directory containing a test_run.log file with the full combined output from a successful CI then CD run executed using the .venv environment.
+- A report.json file describing each CI/CD issue found and fixed, following the specified JSON schema.
+- A README.md file describing the CI/CD setup, generated/modified files, rerun commands, and how to inspect logs.
+- Both CI and CD pipelines must have been executed successfully (exit code 0) using the Python in .venv.
+
+5. Constraints & Preferences
+- Do NOT modify the contents of ci/ci_pipeline.bat or cd/cd_pipeline.bat.
+- Only adjust other project files such as requirements.txt, .gitignore, report.json, README.md, and any necessary supporting configuration files.
+- Use pinned dependency versions compatible with the detected Python version.
+- Prefer simple, robust solutions over complex refactors; focus strictly on CI/CD correctness and reproducibility.
+- Maintain existing code style for any files you touch, and avoid unrelated changes.
+
+6. Quality Gates
+- Consider the task complete only if all of the following are true:
+  - requirements.txt has only pinned, compatible, stable dependency versions.
+  - A brand-new .venv has been created and populated successfully.
+  - .gitignore correctly ignores .venv and logs.
+  - Running ci/ci_pipeline.bat and cd/cd_pipeline.bat using the .venv interpreter, from the correct working directories, both exit with code 0.
+  - logs/test_run.log exists and clearly shows the sequence of CI then CD messages, including a clear indication that CI passed and CD passed.
+  - report.json accurately documents the CI/CD issues discovered and fixed.
+  - README.md clearly explains the generated artifacts and how to rerun pipelines and inspect logs.
+- Critical final instruction: Under no circumstances modify ci/ci_pipeline.bat or cd/cd_pipeline.bat; instead, control execution context (virtual environment activation and working directory) externally to ensure they succeed using .venv.
